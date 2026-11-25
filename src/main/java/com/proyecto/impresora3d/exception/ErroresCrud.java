@@ -1,4 +1,7 @@
-package com.proyecto.impresora3d.controller;
+package com.proyecto.impresora3d.exception;
+
+import com.proyecto.impresora3d.controller.ControllerRoles;
+import com.proyecto.impresora3d.controller.ControllerUsuario;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -7,10 +10,10 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
 
@@ -20,14 +23,26 @@ public class ErroresCrud {
     private static final int MYSQL_REFERENCIA_INEXISTENTE = 1452;
     private static final int MYSQL_REFERENCIA_INEXISTENTE_SIN_DETALLE = 1216;
 
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<ErrorRespuesta> errorDeSolicitud(ResponseStatusException error) {
-        return ResponseEntity.status(error.getStatusCode()).body(new ErrorRespuesta(error.getReason()));
+    @ExceptionHandler(ExcepcionCrud.class)
+    ResponseEntity<ErrorRespuesta> errorDeSolicitud(ExcepcionCrud error) {
+        HttpStatus estado = switch (error.getTipo()) {
+            case DATOS_INVALIDOS -> HttpStatus.BAD_REQUEST;
+            case RECURSO_NO_ENCONTRADO -> HttpStatus.NOT_FOUND;
+        };
+        return ResponseEntity.status(estado).body(new ErrorRespuesta(error.getMessage()));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ErrorRespuesta> formatoInvalido() {
         return ResponseEntity.badRequest().body(new ErrorRespuesta("El formato de la solicitud es inválido."));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ErrorRespuesta> datosInvalidos(MethodArgumentNotValidException error) {
+        var campo = error.getBindingResult().getFieldError();
+        String mensaje = campo == null ? "Los datos de la solicitud son inválidos."
+                : "El campo " + campo.getField() + " " + campo.getDefaultMessage() + ".";
+        return ResponseEntity.badRequest().body(new ErrorRespuesta(mensaje));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)

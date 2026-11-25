@@ -364,6 +364,119 @@
           }
         }
       ]
+    },
+    {
+      "name": "Reactivar rol",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/roles/{{idRol}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estado\":\"activo\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"Estado activo\", () => pm.expect(pm.response.json().estado).to.eql(\"activo\"));",
+              "    pm.test(\"El nombre del rol se conserva\", () => pm.expect(pm.response.json().nombre).to.eql(pm.collectionVariables.get(\"nombreRol\")));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reactivar usuario",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estado\":\"activo\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"Estado activo\", () => pm.expect(pm.response.json().estado).to.eql(\"activo\"));",
+              "    pm.test(\"El usuario incluye el nombre del rol asignado\", () => pm.expect(pm.response.json().nombre_rol).to.eql(pm.collectionVariables.get(\"nombreRol\")));",
+              "    pm.test(\"El correo se conserva\", () => pm.expect(pm.response.json().correo).to.eql(pm.collectionVariables.get(\"correo\")));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurar baja de usuario",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurar baja de rol",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/roles/{{idRol}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

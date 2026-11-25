@@ -52,8 +52,12 @@ public class RepositoryRoles {
     }
 
     public int desactivar(long id) {
-        return jdbc.update("UPDATE roles SET estado = 'inactivo' WHERE id_rol = :id",
-                Map.of("id", id));
+        return actualizarEstado(id, "inactivo");
+    }
+
+    public int actualizarEstado(long id, String estado) {
+        return jdbc.update("UPDATE roles SET estado = :estado WHERE id_rol = :id",
+                Map.of("id", id, "estado", estado));
     }
 
     private MapSqlParameterSource parametros(Roles rol) {

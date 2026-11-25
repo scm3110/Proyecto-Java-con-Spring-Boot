@@ -1,5 +1,6 @@
-package com.proyecto.impresora3d.services;
+package com.proyecto.impresora3d.service.impl;
 
+import com.proyecto.impresora3d.service.ServicesRoles;
 import com.proyecto.impresora3d.entity.Roles;
 import com.proyecto.impresora3d.repository.RepositoryRoles;
 import org.springframework.stereotype.Service;
@@ -8,26 +9,29 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-import static com.proyecto.impresora3d.services.ValidacionCrud.*;
+import static com.proyecto.impresora3d.service.impl.ValidacionCrud.*;
 
 @Service
-public class ServicesRoles {
+public class ServicesRolesImpl implements ServicesRoles {
     private final RepositoryRoles roles;
 
-    public ServicesRoles(RepositoryRoles roles) {
+    public ServicesRolesImpl(RepositoryRoles roles) {
         this.roles = roles;
     }
 
+    @Override
     public List<Roles> listar() {
         return roles.listar();
     }
 
+    @Override
     public Roles consultar(long id) {
         validarId(id, "El ID del rol");
         return buscar(id);
     }
 
     @Transactional
+    @Override
     public Roles crear(Roles rol) {
         validarRol(rol);
         if (rol.getEstado() == null) {
@@ -37,6 +41,7 @@ public class ServicesRoles {
     }
 
     @Transactional
+    @Override
     public Roles actualizar(long id, Roles rol) {
         validarId(id, "El ID del rol");
         validarRol(rol);
@@ -45,6 +50,18 @@ public class ServicesRoles {
     }
 
     @Transactional
+    @Override
+    public Roles actualizarEstado(long id, String nuevoEstado) {
+        validarId(id, "El ID del rol");
+        if (nuevoEstado == null) {
+            throw solicitudInvalida("El estado es obligatorio.");
+        }
+        roles.actualizarEstado(id, estado(nuevoEstado));
+        return buscar(id);
+    }
+
+    @Transactional
+    @Override
     public void desactivar(long id) {
         validarId(id, "El ID del rol");
         if (roles.desactivar(id) == 0) {

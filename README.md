@@ -40,10 +40,14 @@ Ambos recursos usan `GET` y `POST` en la colección y `GET`, `PUT` y `DELETE` en
 
 Al crear un usuario, usa los IDs reales del rol y laboratorio. El servidor guarda la contraseña con BCrypt y excluye la contraseña y su hash del JSON de respuesta. En `PUT`, envía los campos obligatorios y omite `password` para conservar la contraseña actual. Si omites `estado` o `cambiar_clave`, conservan su valor.
 
-`DELETE` realiza una baja lógica. Los recursos inactivos siguen disponibles por `GET` y se pueden reactivar mediante `PUT` con `"estado":"activo"`.
+`DELETE` realiza una baja lógica. Los recursos inactivos siguen disponibles por `GET`.
+
+`PATCH /usuarios/{id}` y `PATCH /roles/{id}` actualizan solo el estado. Envía `{"estado":"activo"}` para reactivar o `{"estado":"inactivo"}` para desactivar. La respuesta `200 OK` contiene el registro actualizado.
+
+Las respuestas de usuario incluyen `nombre_rol` junto a `id_rol`. El nombre se obtiene del rol asignado, incluso cuando ese rol está inactivo.
 
 ## Probar en Postman
 
 Importa [la colección de Postman](postman/Impresora3D.postman_collection.json). Ajusta `baseUrl` y `idLaboratorio` en las variables de la colección si tu API o laboratorio usan valores distintos.
 
-Ejecuta la colección en orden con **Run collection**. Las solicitudes de creación generan datos de prueba, guardan los IDs y los reutilizan en las solicitudes siguientes. Al final, la colección da de baja los registros de prueba y comprueba su estado.
+Ejecuta la colección en orden con **Run collection**. Las solicitudes de creación generan datos de prueba y guardan sus IDs. La colección comprueba la baja lógica, la reactivación mediante `PATCH` y el nombre del rol en la respuesta del usuario. Al final vuelve a dar de baja los registros de prueba.

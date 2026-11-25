@@ -1,7 +1,6 @@
-package com.proyecto.impresora3d.services;
+package com.proyecto.impresora3d.service.impl;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.proyecto.impresora3d.exception.ExcepcionCrud;
 
 import java.util.Locale;
 
@@ -40,11 +39,11 @@ final class ValidacionCrud {
         return normalizado;
     }
 
-    static ResponseStatusException solicitudInvalida(String mensaje) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, mensaje);
+    static ExcepcionCrud solicitudInvalida(String mensaje) {
+        return new ExcepcionCrud(ExcepcionCrud.Tipo.DATOS_INVALIDOS, mensaje);
     }
 
-    static ResponseStatusException noEncontrado(String recurso) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, recurso + " no encontrado.");
+    static ExcepcionCrud noEncontrado(String recurso) {
+        return new ExcepcionCrud(ExcepcionCrud.Tipo.RECURSO_NO_ENCONTRADO, recurso + " no encontrado.");
     }
 }

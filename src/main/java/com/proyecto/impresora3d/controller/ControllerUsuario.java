@@ -1,7 +1,10 @@
 package com.proyecto.impresora3d.controller;
 
-import com.proyecto.impresora3d.entity.Usuario;
-import com.proyecto.impresora3d.services.ServicesUsuario;
+import com.proyecto.impresora3d.dto.DatosEstado;
+import com.proyecto.impresora3d.dto.DatosUsuario;
+import com.proyecto.impresora3d.dto.UsuarioRespuesta;
+import jakarta.validation.Valid;
+import com.proyecto.impresora3d.service.ServicesUsuario;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,44 +21,35 @@ public class ControllerUsuario {
     }
 
     @GetMapping
-    public List<Usuario> consultarUsuarios() {
-        return usuarios.listar();
+    public List<UsuarioRespuesta> consultarUsuarios() {
+        return usuarios.listar().stream().map(UsuarioRespuesta::de).toList();
     }
 
     @GetMapping("/{id}")
-    public Usuario consultarUsuarioPorId(@PathVariable long id) {
-        return usuarios.consultar(id);
+    public UsuarioRespuesta consultarUsuarioPorId(@PathVariable long id) {
+        return UsuarioRespuesta.de(usuarios.consultar(id));
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> crearUsuario(@RequestBody DatosUsuario datos) {
-        Usuario usuario = usuarios.crear(datos.aUsuario(), datos.password());
-        return ResponseEntity.created(URI.create("/usuarios/" + usuario.getId_usuario()))
+    public ResponseEntity<UsuarioRespuesta> crearUsuario(@Valid @RequestBody DatosUsuario datos) {
+        UsuarioRespuesta usuario = UsuarioRespuesta.de(usuarios.crear(datos.aUsuario(), datos.password()));
+        return ResponseEntity.created(URI.create("/usuarios/" + usuario.id_usuario()))
                 .body(usuario);
     }
 
     @PutMapping("/{id}")
-    public Usuario actualizarUsuario(@PathVariable long id, @RequestBody DatosUsuario datos) {
-        return usuarios.actualizar(id, datos.aUsuario(), datos.password());
+    public UsuarioRespuesta actualizarUsuario(@PathVariable long id, @Valid @RequestBody DatosUsuario datos) {
+        return UsuarioRespuesta.de(usuarios.actualizar(id, datos.aUsuario(), datos.password()));
+    }
+
+    @PatchMapping("/{id}")
+    public UsuarioRespuesta actualizarEstado(@PathVariable long id, @Valid @RequestBody DatosEstado datos) {
+        return UsuarioRespuesta.de(usuarios.actualizarEstado(id, datos.estado()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable long id) {
         usuarios.desactivar(id);
         return ResponseEntity.noContent().build();
-    }
-
-    record DatosUsuario(String nombres, String apellidos, String numero_documento, String correo,
-                        String telefono, String password, String estado, Boolean cambiar_clave,
-                        Long id_rol, Integer id_laboratorio) {
-        Usuario aUsuario() {
-            return new Usuario(null, nombres, apellidos, numero_documento, correo, telefono, null,
-                    estado, cambiar_clave, id_rol, id_laboratorio);
-        }
-
-        @Override
-        public String toString() {
-            return "DatosUsuario";
-        }
     }
 }
