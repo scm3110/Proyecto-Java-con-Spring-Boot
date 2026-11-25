@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestión · Impresora 3D</title>
+  <link rel="stylesheet" href="/gestion.css">
+  <script src="/gestion.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">3D</span><span>Impresora 3D<small>Gestión del laboratorio</small></span></div>
+    <nav aria-label="Administración">
+      <button type="button" data-section="usuarios" aria-current="page">Usuarios</button>
+      <button type="button" data-section="roles">Roles</button>
+    </nav>
+  </aside>
+  <main id="contenido">
+    <header class="page-head">
+      <div><h1 id="titulo">Gestión de usuarios</h1><p id="descripcion">Administra las cuentas del laboratorio y sus roles.</p></div>
+      <button type="button" id="nuevo" class="primary">Registrar usuario</button>
+    </header>
+    <p id="mensaje" class="notice" role="status" hidden></p>
+    <p id="sin-roles" class="notice" hidden>Crea un rol antes de registrar usuarios.</p>
+    <section class="panel" aria-labelledby="listado">
+      <header class="panel-head">
+        <div><h2 id="listado">Usuarios registrados</h2><p id="conteo" class="muted" aria-live="polite"></p></div>
+        <button type="button" id="actualizar">Actualizar lista</button>
+      </header>
+      <div class="filters">
+        <label>Buscar <input id="buscar" type="search" placeholder="Nombre, documento o correo"></label>
+        <label>Estado <select id="filtro"><option value="">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></label>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="listado">
+        <table><thead id="columnas"></thead><tbody id="filas"></tbody></table>
+        <p id="vacio" class="empty">Cargando registros…</p>
+      </div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="titulo-editor">
+    <form id="formulario">
+      <h2 id="titulo-editor"></h2>
+      <p id="ayuda-editor" class="muted"></p>
+      <div id="campos" class="fields"></div>
+      <p id="error-editor" class="notice error" role="alert" hidden></p>
+      <footer><button type="button" id="cancelar">Cancelar</button><button class="primary" type="submit">Guardar</button></footer>
+    </form>
+  </dialog>
+  <noscript>Activa JavaScript para gestionar usuarios y roles.</noscript>
+</body>
+</html>

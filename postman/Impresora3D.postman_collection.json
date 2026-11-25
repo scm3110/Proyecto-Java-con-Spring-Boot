@@ -1,0 +1,369 @@
+{
+  "info": {
+    "name": "Impresora 3D | CRUD local",
+    "description": "Ejecuta las solicitudes en orden. Las creaciones generan datos de prueba únicos y guardan los IDs para las operaciones siguientes. Las bajas cambian el estado a inactivo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "idLaboratorio",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idRol",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idUsuario",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nombreRol",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "documento",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "correo",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Crear rol",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/roles",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{nombreRol}}\",\n  \"descripcion\": \"Rol de prueba desde Postman\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"nombreRol\", \"Operador Postman \" + pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"idRol\", String(pm.response.json().id_rol));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar roles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar rol",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/roles/{{idRol}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actualizar rol",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/roles/{{idRol}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{nombreRol}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear usuario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"numero_documento\": \"{{documento}}\",\n  \"correo\": \"{{correo}}\",\n  \"id_rol\": {{idRol}},\n  \"id_laboratorio\": {{idLaboratorio}},\n  \"password\": \"Clave-local-123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\").slice(0, 12);",
+              "pm.collectionVariables.set(\"documento\", \"PM-\" + suffix);",
+              "pm.collectionVariables.set(\"correo\", \"postman-\" + suffix + \"@example.test\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"idUsuario\", String(pm.response.json().id_usuario));",
+              "    pm.test(\"La respuesta no expone contraseñas\", () => { const data = pm.response.json(); pm.expect(data).not.to.have.property(\"password\"); pm.expect(data).not.to.have.property(\"password_hash\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar usuarios",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/usuarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar usuario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"La respuesta no expone contraseñas\", () => { const data = pm.response.json(); pm.expect(data).not.to.have.property(\"password\"); pm.expect(data).not.to.have.property(\"password_hash\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actualizar usuario",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana actualizada\",\n  \"apellidos\": \"Pérez\",\n  \"numero_documento\": \"{{documento}}\",\n  \"correo\": \"{{correo}}\",\n  \"id_rol\": {{idRol}},\n  \"id_laboratorio\": {{idLaboratorio}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"La respuesta no expone contraseñas\", () => { const data = pm.response.json(); pm.expect(data).not.to.have.property(\"password\"); pm.expect(data).not.to.have.property(\"password_hash\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dar de baja al usuario",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comprobar baja del usuario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/usuarios/{{idUsuario}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"Usuario inactivo\", () => pm.expect(pm.response.json().estado).to.eql(\"inactivo\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dar de baja al rol",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/roles/{{idRol}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comprobar baja del rol",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/roles/{{idRol}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"Rol inactivo\", () => pm.expect(pm.response.json().estado).to.eql(\"inactivo\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
