@@ -77,7 +77,7 @@ function dibujar() {
       nombre.append(nodo("strong", registro.nombres + " " + registro.apellidos),
         nodo("p", registro.correo, "muted"));
       fila.append(nombre, nodo("td", registro.numero_documento),
-        nodo("td", nombresRoles.get(registro.id_rol) || String(registro.id_rol)));
+        nodo("td", registro.nombre_rol || nombresRoles.get(registro.id_rol) || String(registro.id_rol)));
     } else {
       fila.append(nodo("td", registro.nombre), nodo("td", registro.descripcion || "—"));
     }
@@ -87,8 +87,11 @@ function dibujar() {
     const acciones = nodo("div", undefined, "actions");
     acciones.append(boton("Editar", () => abrirEditor(registro)));
     if (registro.estado === "activo") {
-      const baja = boton("Dar de baja", () => desactivar(registro, baja));
+      const baja = boton("Dar de baja", () => cambiarEstado(registro, baja, false));
       acciones.append(baja);
+    } else {
+      const alta = boton("Reactivar", () => cambiarEstado(registro, alta, true));
+      acciones.append(alta);
     }
     const accionesCelda = nodo("td");
     accionesCelda.append(acciones);
@@ -246,15 +249,20 @@ formulario.addEventListener("submit", async evento => {
   }
 });
 
-async function desactivar(registro, control) {
+async function cambiarEstado(registro, control, reactivar) {
   const nombre = seccion;
   const datos = secciones[nombre];
-  if (!window.confirm("¿Dar de baja este " + datos.singular + "? Podrás reactivarlo al editar su estado.")) return;
+  if (!reactivar && !window.confirm("¿Dar de baja este " + datos.singular + "? Podrás reactivarlo desde la lista.")) return;
   control.disabled = true;
   try {
-    await api("/" + nombre + "/" + registro[datos.id], "DELETE");
+    const ruta = "/" + nombre + "/" + registro[datos.id];
+    if (reactivar) {
+      await api(ruta, "PATCH", { estado: "activo" });
+    } else {
+      await api(ruta, "DELETE");
+    }
     if (seccion === nombre) {
-      aviso(porId("mensaje"), "Registro dado de baja.");
+      aviso(porId("mensaje"), reactivar ? "Registro reactivado." : "Registro dado de baja.");
       await recargar();
     }
   } catch (error) {

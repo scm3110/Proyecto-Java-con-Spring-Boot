@@ -14,6 +14,7 @@ public class Usuario {
     private String estado;
     private Boolean cambiar_clave;
     private Long id_rol;
+    private String nombreRol;
     private Integer id_laboratorio;
 
     public Usuario(Long id_usuario, String nombres, String apellidos, String numero_documento, String correo, String telefono, String password_hash, String estado, Boolean cambiar_clave, Long id_rol, Integer id_laboratorio) {
@@ -112,6 +113,14 @@ public class Usuario {
 
     public void setId_rol(Long id_rol) {
         this.id_rol = id_rol;
+    }
+
+    public String getNombreRol() {
+        return nombreRol;
+    }
+
+    public void setNombreRol(String nombreRol) {
+        this.nombreRol = nombreRol;
     }
 
     public Integer getId_laboratorio() {

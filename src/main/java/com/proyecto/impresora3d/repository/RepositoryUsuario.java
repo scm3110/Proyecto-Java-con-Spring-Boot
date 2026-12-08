@@ -15,16 +15,21 @@ import java.util.Optional;
 @Repository
 public class RepositoryUsuario {
     private static final String SELECT = """
-            SELECT id_usuario, nombres, apellidos, numero_documento, correo, telefono,
-                   estado, cambiar_clave, id_rol, id_laboratorio
-            FROM usuarios
+            SELECT u.id_usuario, u.nombres, u.apellidos, u.numero_documento, u.correo, u.telefono,
+                   u.estado, u.cambiar_clave, u.id_rol, u.id_laboratorio, r.nombre_rol
+            FROM usuarios u
+            LEFT JOIN roles r ON r.id_rol = u.id_rol
             """;
 
-    private static final RowMapper<Usuario> MAPEAR = (rs, fila) -> new Usuario(
-            rs.getLong("id_usuario"), rs.getString("nombres"), rs.getString("apellidos"),
-            rs.getString("numero_documento"), rs.getString("correo"), rs.getString("telefono"),
-            null, rs.getString("estado"), rs.getObject("cambiar_clave", Boolean.class),
-            rs.getLong("id_rol"), rs.getInt("id_laboratorio"));
+    private static final RowMapper<Usuario> MAPEAR = (rs, fila) -> {
+        Usuario usuario = new Usuario(
+                rs.getLong("id_usuario"), rs.getString("nombres"), rs.getString("apellidos"),
+                rs.getString("numero_documento"), rs.getString("correo"), rs.getString("telefono"),
+                null, rs.getString("estado"), rs.getObject("cambiar_clave", Boolean.class),
+                rs.getLong("id_rol"), rs.getInt("id_laboratorio"));
+        usuario.setNombreRol(rs.getString("nombre_rol"));
+        return usuario;
+    };
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -33,11 +38,11 @@ public class RepositoryUsuario {
     }
 
     public List<Usuario> listar() {
-        return jdbc.query(SELECT + " ORDER BY id_usuario", MAPEAR);
+        return jdbc.query(SELECT + " ORDER BY u.id_usuario", MAPEAR);
     }
 
     public Optional<Usuario> buscar(long id) {
-        return jdbc.query(SELECT + " WHERE id_usuario = :id", Map.of("id", id), MAPEAR)
+        return jdbc.query(SELECT + " WHERE u.id_usuario = :id", Map.of("id", id), MAPEAR)
                 .stream().findFirst();
     }
 
@@ -65,8 +70,12 @@ public class RepositoryUsuario {
     }
 
     public int desactivar(long id) {
-        return jdbc.update("UPDATE usuarios SET estado = 'inactivo' WHERE id_usuario = :id",
-                Map.of("id", id));
+        return actualizarEstado(id, "inactivo");
+    }
+
+    public int actualizarEstado(long id, String estado) {
+        return jdbc.update("UPDATE usuarios SET estado = :estado WHERE id_usuario = :id",
+                Map.of("id", id, "estado", estado));
     }
 
     private MapSqlParameterSource parametros(Usuario usuario) {

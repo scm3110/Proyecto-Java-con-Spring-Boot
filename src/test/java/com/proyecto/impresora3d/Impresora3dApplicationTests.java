@@ -19,8 +19,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -64,10 +66,12 @@ class Impresora3dApplicationTests {
         });
 
         mvc.perform(post("/usuarios").contentType(APPLICATION_JSON)
-                        .content(USUARIO.replaceFirst("\\{", "{\"password\":\"clave-local-123\",")))
+                        .content(USUARIO.replaceFirst("\\{", "{\"password\":\"clave-local-123\",")
+                                .replace("ana@sena.edu.co", "  ana@sena.edu.co  ")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/usuarios/42"))
                 .andExpect(jsonPath("$.id_usuario").value(42))
+                .andExpect(jsonPath("$.correo").value("ana@sena.edu.co"))
                 .andExpect(jsonPath("$.id_rol").value(1))
                 .andExpect(jsonPath("$.password_hash").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.password").doesNotHaveJsonPath());
@@ -83,6 +87,22 @@ class Impresora3dApplicationTests {
                         .content(USUARIO.replaceFirst("\\{", "{\"password\":\"" + "á".repeat(37) + "\",")))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(usuarios);
+    }
+
+    @Test
+    void rechazaDatosInvalidosAntesDeAccederARepositorios() throws Exception {
+        mvc.perform(put("/usuarios/42").contentType(APPLICATION_JSON)
+                        .content(USUARIO.replace("ana@sena.edu.co", "correo-invalido")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value(containsString("correo")));
+        mvc.perform(put("/usuarios/42").contentType(APPLICATION_JSON)
+                        .content(USUARIO.replace("\"id_rol\":1", "\"id_rol\":4294967296")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value(containsString("id_rol")));
+        mvc.perform(post("/roles").contentType(APPLICATION_JSON).content("{\"nombre\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value(containsString("nombre")));
+        verifyNoInteractions(usuarios, roles);
     }
 
     @Test
@@ -126,6 +146,47 @@ class Impresora3dApplicationTests {
         mvc.perform(put("/usuarios/42").contentType(APPLICATION_JSON).content(USUARIO))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("El rol o laboratorio no existe."));
+    }
+
+    @Test
+    void actualizaSoloElEstadoDeUsuariosYRoles() throws Exception {
+        var usuario = new Usuario(42L, "Ana", "Pérez", "123", "ana@sena.edu.co",
+                null, null, "activo", false, 1L, 1);
+        usuario.setNombreRol("Operador");
+        when(usuarios.buscar(42L)).thenReturn(Optional.of(usuario));
+        when(usuarios.listar()).thenReturn(List.of(usuario));
+        when(roles.buscar(1L)).thenReturn(Optional.of(new Roles(1L, "Operador", "Descripción", "activo")));
+
+        mvc.perform(patch("/usuarios/42").contentType(APPLICATION_JSON).content("{\"estado\":\" ACTIVO \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("activo"))
+                .andExpect(jsonPath("$.correo").value("ana@sena.edu.co"))
+                .andExpect(jsonPath("$.nombre_rol").value("Operador"))
+                .andExpect(jsonPath("$.password_hash").doesNotHaveJsonPath());
+        mvc.perform(patch("/roles/1").contentType(APPLICATION_JSON).content("{\"estado\":\"activo\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.descripcion").value("Descripción"));
+        mvc.perform(get("/usuarios"))
+                .andExpect(jsonPath("$[0].id_rol").value(1))
+                .andExpect(jsonPath("$[0].nombre_rol").value("Operador"));
+
+        verify(usuarios).actualizarEstado(42L, "activo");
+        verify(roles).actualizarEstado(1L, "activo");
+        verify(usuarios, never()).actualizar(anyLong(), any());
+        verify(roles, never()).actualizar(anyLong(), any());
+    }
+
+    @Test
+    void validaElEstadoParcialYDevuelve404ParaUnIdAusente() throws Exception {
+        mvc.perform(patch("/roles/1").contentType(APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").exists());
+        mvc.perform(patch("/usuarios/42").contentType(APPLICATION_JSON).content("{\"estado\":\"pendiente\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(usuarios, roles);
+
+        mvc.perform(patch("/usuarios/42").contentType(APPLICATION_JSON).content("{\"estado\":\"activo\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

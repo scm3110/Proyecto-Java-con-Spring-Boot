@@ -1,7 +1,10 @@
 package com.proyecto.impresora3d.controller;
 
+import com.proyecto.impresora3d.dto.DatosEstado;
+import com.proyecto.impresora3d.dto.DatosRol;
 import com.proyecto.impresora3d.entity.Roles;
-import com.proyecto.impresora3d.services.ServicesRoles;
+import jakarta.validation.Valid;
+import com.proyecto.impresora3d.service.ServicesRoles;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,14 +31,19 @@ public class ControllerRoles {
     }
 
     @PostMapping
-    public ResponseEntity<Roles> crearRol(@RequestBody Roles datos) {
-        Roles rol = roles.crear(datos);
+    public ResponseEntity<Roles> crearRol(@Valid @RequestBody DatosRol datos) {
+        Roles rol = roles.crear(datos.aRol());
         return ResponseEntity.created(URI.create("/roles/" + rol.getId_rol())).body(rol);
     }
 
     @PutMapping("/{id}")
-    public Roles actualizarRol(@PathVariable long id, @RequestBody Roles datos) {
-        return roles.actualizar(id, datos);
+    public Roles actualizarRol(@PathVariable long id, @Valid @RequestBody DatosRol datos) {
+        return roles.actualizar(id, datos.aRol());
+    }
+
+    @PatchMapping("/{id}")
+    public Roles actualizarEstado(@PathVariable long id, @Valid @RequestBody DatosEstado datos) {
+        return roles.actualizarEstado(id, datos.estado());
     }
 
     @DeleteMapping("/{id}")
